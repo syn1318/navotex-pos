@@ -114,7 +114,7 @@ tfoot td{font-weight:700;background:color-mix(in srgb,var(--bg) 60%,var(--card))
 .mainw{flex:1;display:flex;flex-direction:column;min-width:0}
 .hdr{height:60px;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 18px;flex:none}
 .hdr h2{font-size:17px;white-space:nowrap}
-.hdr .clock{flex:none;text-align:right;line-height:1.15;pointer-events:none;white-space:nowrap;min-width:64px;font-variant-numeric:tabular-nums}.hdr .clock b{min-width:3.1em}
+.hdr .clock{flex:none;text-align:center;line-height:1.15;pointer-events:none;white-space:nowrap;min-width:64px;font-variant-numeric:tabular-nums}.hdr .clock b{min-width:3.1em}
 .hdr .clock b{font-size:20px;letter-spacing:.5px;display:block}
 .hdr .clock span{font-size:11px;color:var(--mut)}
 .hdr{position:relative}
@@ -512,6 +512,21 @@ input[type=number]{-moz-appearance:textfield}
 .card.kpi:is(.c1,.c2,.c3,.c4) .stat .s{color:rgba(255,255,255,.85)}
 .card.kpi:is(.c1,.c2,.c3,.c4) .badge,.card.kpi:is(.c1,.c2,.c3,.c4) .badge.ok,.card.kpi:is(.c1,.c2,.c3,.c4) .badge.warn{background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.3);padding:2px 8px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:700;width:fit-content}
 .bell .bn{display:flex;align-items:center;justify-content:center;text-align:center;padding:0;min-width:18px;height:18px;line-height:18px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+
+/* header: centered clock (grid) */
+.hdr{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;padding:0 14px}
+.hdr>*{flex:initial}
+.hl{display:flex;align-items:center;gap:10px;min-width:0}.hl h2{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hr{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}.hr>*{flex:none}
+.hdr .clock{min-width:0;padding:0 6px}
+.hr .btn.sm{padding:4px 8px;font-size:12.5px}.hr #brSel{max-width:104px;font-size:13px}
+.hdr.t1 .clock span{display:none}
+.hdr.t2 #shiftChip{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}.hdr.t2 #brSel{max-width:84px}
+.hdr.t2 .bk-t{display:none}
+.hdr.t3 #licChip{max-width:34px;overflow:hidden;white-space:nowrap;font-size:0;padding:4px 6px}.hdr.t3 #licChip *{display:none}.hdr.t3 #licChip::before{content:'\23F3';font-size:15px}
+.hdr.t4 .clock{visibility:hidden}
+@media(max-width:1000px){.hdr{display:flex!important}.hl{flex:1 1 auto}.hr{flex:0 0 auto}.hdr .clock{display:none}}
+@media(max-width:700px){.hdr{overflow-x:auto}.hr{flex:none}}
 </style>
 </head>
 <body>
@@ -561,7 +576,7 @@ async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{cons
 async function idbSet(k,v){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction('h','readwrite');v==null?tx.objectStore('h').delete(k):tx.objectStore('h').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
 function abNextDue(){const ab=PREFS.ab;if(ab.freq==='off')return null;return ab.last?new Date(new Date(ab.last).getTime()+AB_DAYS[ab.freq]*864e5):new Date(0)}
 function abFileName(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `navotex-backup-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`}
-function abChip(){const b=$('#abChip');if(b)b.classList.toggle('hide',!abPending)}
+function abChip(){const b=$('#abChip');if(b)b.classList.toggle('hide',!abPending);setTimeout(fitHdr,0)}
 async function abRun(interactive){
   if(abBusy)return false;abBusy=true;const ab=PREFS.ab,name=abFileName();
   try{
@@ -748,7 +763,7 @@ async function licActivate(raw){
     toast(p.t==='ext'?t('Trial extended by {n} days',{n:p.days}):t('License activated — thank you!'),'ok');return true;
   }catch(e){toast(t(LIC_ERR[e.message]||'Invalid key format'),'err');return false}
 }
-function licChip(){
+function licChip(){setTimeout(fitHdr,0);
   const b=$('#licChip');if(!b)return;let txt='',warn=false;
   if(LIC.state==='trial'){txt=`⏳ ${t('Trial')}:<br>${LIC.daysLeft} ${t('days left')}`;warn=LIC.daysLeft<=7}
   else if(LIC.state==='full'&&LIC.daysLeft!==Infinity&&LIC.daysLeft<=14){txt=`🔑 ${t('License')}:<br>${LIC.daysLeft} ${t('days left')}`;warn=true}
@@ -1320,23 +1335,26 @@ function buildShell(){
       <button class="ib" data-act="mode" title="Theme">${ic(PREFS.mode==='dark'?'sun':'moon')}</button>
       <button class="ib" data-act="lang" title="Language">${PREFS.lang==='my'?'EN':'မြန်'}</button>
       <button class="ib" data-act="logout" title="${t('Sign out')}">${ic('logout')}</button></div></aside>
-  <div class="mainw"><header class="hdr"><button class="btn ghost sm menu-btn" data-act="menu" style="display:grid">${ic('menu')}</button><h2 id="ttl"></h2>
-    <div class="sp"></div>
-    <span id="shiftChip"></span>
+  <div class="mainw"><header class="hdr"><div class="hl"><button class="btn ghost sm menu-btn" data-act="menu" style="display:grid">${ic('menu')}</button><h2 id="ttl"></h2></div>
+    <div class="clock"><b id="clk"></b><span id="dte"></span></div>
+    <div class="hr"><span id="shiftChip"></span>
     <button class="ib bell" id="bellBtn" data-act="notif" title="${t('Notifications')}">${ic('bell')}<span class="bn hide" id="bellN"></span></button>
     <button class="btn sm hide" id="licChip" data-act="licOpen"></button>
     <button class="btn sm warn hide" id="abChip" data-act="abNow">⚠ ${t('Backup due')}</button>
     ${can('settings')?'':`<button class="btn sm" id="bkNow" data-act="abNow">${ic('download')} <span class="bk-t">${t('Backup now')}</span></button>`}
     <button class="ib hb" data-act="lock" title="${t('Lock screen')} (F4)">${ic('lock')}</button>
     <button class="ib hb" id="fsBtn" data-act="fs"></button>
-    <div class="clock"><b id="clk"></b><span id="dte"></span></div>
-    <select id="brSel" title="${t('Branch')}">${bs.map(b=>`<option value="${b.id}" ${b.id===S.branchId?'selected':''}>${esc(b.name)}</option>`).join('')}</select></header>
+    <select id="brSel" title="${t('Branch')}">${bs.map(b=>`<option value="${b.id}" ${b.id===S.branchId?'selected':''}>${esc(b.name)}</option>`).join('')}</select></div></header>
   <main id="main"></main></div></div>`;
   $('#brSel').onchange=e=>{S.branchId=e.target.value;try{sessionStorage.setItem('spos_branch',S.branchId)}catch(x){}updateHeader();renderView()};
   $$('.nav a').forEach(a=>a.onclick=()=>{location.hash='#'+a.dataset.nav;$('#sb').classList.remove('open')});
   setAppIcon();document.documentElement.classList.toggle('single-br',!multiBr());tick();updateHeader();syncFsBtn();routeFromHash();abChip();licChip();try{monoLogo(DB.settings.logo)}catch(e){}setTimeout(abCheck,2500);
 }
 ACT.menu=()=>{const sb=$('#sb');if(innerWidth<=860)sb.classList.toggle('open');else{sb.classList.toggle('collapsed');PREFS.sbc=sb.classList.contains('collapsed');applyPrefs()}};
+function fitHdr(){const h=document.querySelector('.hdr'),r=h&&h.querySelector('.hr'),c=h&&h.querySelector('.clock');if(!r||!c)return;h.classList.remove('t1','t2','t3','t4');if(!c.offsetWidth)return;
+  const bad=()=>r.scrollWidth>r.clientWidth+1||[...r.children].some(e=>e.offsetParent&&e.getBoundingClientRect().left<c.getBoundingClientRect().right+8);
+  for(const k of ['t1','t2','t3','t4']){if(!bad())break;h.classList.add(k)}}
+window.addEventListener('resize',()=>fitHdr());
 function tick(){const c=$('#clk');if(!c)return;const d=new Date();const tx=pad(d.getHours())+':'+pad(d.getMinutes());if(c.textContent===tx)return;c.textContent=tx;$('#dte').textContent=d.toLocaleDateString(PREFS.lang==='my'?'my-MM':'en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
 setInterval(tick,1000);
 function notifs(){
@@ -1364,7 +1382,7 @@ ACT.ntfCost=el=>{$$('.mbg').forEach(x=>x.remove());const p=prod(el.dataset.id);i
 ACT.ntfAck=el=>{const p=prod(el.dataset.id);if(p&&p.costUp){p.costUp.ack=1;save();bellUpdate();el.closest('.ntf-r').remove()}};
 ACT.ntfGo=el=>{const to=el.dataset.to;$$('.mbg').forEach(x=>x.remove());location.hash='#'+to};
 setInterval(()=>{try{bellUpdate()}catch(e){}},15000);
-function updateHeader(){
+function updateHeader(){setTimeout(fitHdr,0);
   const t0=$('#ttl');if(t0)t0.textContent=t(TITLES[S.route]||'');bellUpdate();
   const chip=$('#shiftChip');if(!chip)return;
   const sh=curShift();
